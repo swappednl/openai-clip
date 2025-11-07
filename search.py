@@ -4,6 +4,7 @@ Image search application using CLIP embeddings and FAISS for similarity search.
 Search for images using natural language queries.
 """
 
+import os
 import pickle
 import platform
 import subprocess
@@ -170,6 +171,7 @@ def main():
     print("="*60)
     print("\nCommands:")
     print("  - Enter a text query to search for images")
+    print("  - Enter a file path to search by image")
     print("  - Type 'quit' or 'exit' to quit")
     print("  - Type 'help' for more information")
     print("="*60 + "\n")
@@ -186,14 +188,34 @@ def main():
 
         if query.lower() == 'help':
             print("\nHow to use:")
-            print("  - Enter any natural language description")
-            print("  - Examples: 'comfortable chair', 'modern dining table', 'outdoor furniture'")
+            print("  - Text search: Enter any natural language description")
+            print("    Examples: 'comfortable chair', 'modern dining table', 'outdoor furniture'")
+            print("  - Image search: Enter a path to an image file")
+            print("    Examples: 'dataset/chair/image.jpg', '/path/to/your/image.png'")
             print("  - The search uses AI to understand your query semantically")
             continue
 
-        # Perform search
-        print(f"\nSearching for: '{query}'")
-        results = engine.search(query, top_k=10)
+        # Check if query is a file path (image search) or text query
+        if os.path.isfile(query):
+            # Image-based search
+            image_extensions = {'.jpg', '.jpeg', '.png', '.bmp', '.gif', '.webp'}
+            file_ext = os.path.splitext(query)[1].lower()
+
+            if file_ext in image_extensions:
+                print(f"\nSearching by image: '{query}'")
+                try:
+                    results = engine.search_by_image(query, top_k=10)
+                except Exception as e:
+                    print(f"Error processing image: {e}")
+                    continue
+            else:
+                print(f"Error: '{query}' is not a supported image format")
+                print(f"Supported formats: {', '.join(image_extensions)}")
+                continue
+        else:
+            # Text-based search
+            print(f"\nSearching for: '{query}'")
+            results = engine.search(query, top_k=10)
 
         # Display results
         print(f"\nTop {len(results)} results:")
