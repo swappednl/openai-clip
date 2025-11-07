@@ -25,6 +25,7 @@ This is a CLIP-based image search application that allows users to search throug
    - Converts text queries to embeddings using CLIP
    - Returns top-k most similar images with similarity scores
    - Supports both text-to-image and image-to-image search
+   - Automatically opens found images in default system image viewer
 
 3. **test_search.py**: Automated testing script with sample queries
 
