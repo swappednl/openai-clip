@@ -5,6 +5,8 @@ Search for images using natural language queries.
 """
 
 import pickle
+import platform
+import subprocess
 from pathlib import Path
 
 import clip
@@ -132,6 +134,25 @@ class ImageSearchEngine:
         return results
 
 
+def open_image(image_path: str):
+    """
+    Open an image in the default image viewer.
+
+    Args:
+        image_path: Path to the image file
+    """
+    try:
+        system = platform.system()
+        if system == "Darwin":  # macOS
+            subprocess.run(["open", image_path], check=False)
+        elif system == "Windows":
+            subprocess.run(["start", image_path], shell=True, check=False)
+        else:  # Linux and others
+            subprocess.run(["xdg-open", image_path], check=False)
+    except Exception as e:
+        print(f"Warning: Could not open image {image_path}: {e}")
+
+
 def main():
     """Interactive search interface."""
     import sys
@@ -182,6 +203,11 @@ def main():
             print(f"  Category: {result['category']}")
             print(f"  Similarity: {result['similarity']:.4f}")
             print()
+
+        # Open images in default viewer
+        print(f"Opening {len(results)} images in default viewer...")
+        for result in results:
+            open_image(result['image_path'])
 
 
 if __name__ == "__main__":
