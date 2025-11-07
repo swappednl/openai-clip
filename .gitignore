@@ -42,3 +42,10 @@ htmlcov/
 
 # Logs
 *.log
+
+# Node.js
+node_modules/
+package-lock.json
+
+# Frontend build
+image-search-web/frontend/dist/

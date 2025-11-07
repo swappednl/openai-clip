@@ -5,10 +5,12 @@ A natural language image search engine powered by OpenAI's CLIP model and FAISS 
 ## Features
 
 - **Natural Language Search**: Find images using plain English descriptions
+- **Image-based Search**: Upload images to find visually similar results
 - **GPU Acceleration**: Leverages NVIDIA GPU for fast embedding generation and search
 - **Vector Search**: Uses FAISS for efficient similarity search
 - **Semantic Understanding**: CLIP understands the meaning behind your queries
 - **1,401 Images**: Pre-indexed furniture dataset across 19 categories
+- **Web Application**: Modern web UI built with Vue 3 and TailwindCSS (see `image-search-web/`)
 
 ## Installation
 
@@ -25,7 +27,25 @@ pip install --cache-dir=/mnt/ssd2/tmp -r requirements.txt
 
 ## Usage
 
-### Interactive Search
+### Web Application (Recommended)
+
+For the best experience, use the web application:
+
+```bash
+# Terminal 1: Start backend
+cd image-search-web/backend
+../../venv/bin/python main.py
+
+# Terminal 2: Start frontend
+cd image-search-web/frontend
+npm run dev
+```
+
+Then open http://localhost:3000 in your browser.
+
+See `image-search-web/README.md` for detailed documentation.
+
+### Command-Line Interface
 
 Run the interactive search application:
 
@@ -83,10 +103,19 @@ openai-clip/
 │   ├── chair/
 │   ├── dining table/
 │   └── ...
+├── image-search-web/        # Web application
+│   ├── backend/            # FastAPI backend
+│   │   ├── main.py
+│   │   └── requirements.txt
+│   ├── frontend/           # Vue 3 + Vite frontend
+│   │   ├── src/
+│   │   ├── package.json
+│   │   └── ...
+│   └── README.md
 ├── venv/                    # Python virtual environment
 ├── embeddings.pkl           # Pre-computed CLIP embeddings
 ├── generate_embeddings.py   # Script to generate embeddings
-├── search.py               # Interactive search application
+├── search.py               # CLI search application
 ├── requirements.txt        # Python dependencies
 └── README.md              # This file
 ```

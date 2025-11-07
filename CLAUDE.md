@@ -30,6 +30,19 @@ This is a CLIP-based image search application that allows users to search throug
 
 3. **test_search.py**: Automated testing script with sample queries
 
+4. **image-search-web/**: Modern web application
+   - **Backend (FastAPI)**: REST API serving search functionality
+     - Text search endpoint: POST /api/search/text
+     - Image search endpoint: POST /api/search/image
+     - Image serving: GET /api/image/{path}
+     - Uses same CLIP + FAISS engine as CLI
+   - **Frontend (Vue 3 + Vite + TailwindCSS)**:
+     - Responsive grid layout
+     - Dual search modes (text/image upload)
+     - Interactive image modal with keyboard navigation
+     - Configurable max results
+     - Beautiful modern UI
+
 ### Dependencies
 - **PyTorch**: 2.7.1+cu118 (CUDA 11.8 support)
 - **CLIP**: OpenAI's Contrastive Language-Image Pre-training model
@@ -70,7 +83,25 @@ python generate_embeddings.py
 ```
 This creates `embeddings.pkl` file containing all image embeddings.
 
-### Run Interactive Search
+### Web Application (Recommended)
+```bash
+# Terminal 1: Start backend (from project root)
+cd image-search-web/backend
+../../venv/bin/python main.py
+
+# Terminal 2: Start frontend (from project root)
+cd image-search-web/frontend
+npm run dev
+```
+Then open http://localhost:3000 in your browser.
+
+Features:
+- Beautiful responsive UI
+- Text and image upload search modes
+- Interactive image modal with keyboard navigation (← →  ESC)
+- Adjustable max results (5, 10, 20, 50)
+
+### CLI Interactive Search
 ```bash
 python search.py
 ```
