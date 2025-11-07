@@ -33,12 +33,16 @@ Run the interactive search application:
 python search.py
 ```
 
-Then enter natural language queries like:
-- "comfortable chair for office"
-- "modern dining table"
-- "outdoor garden furniture"
-- "bed for small bedroom"
-- "elegant sofa"
+Then enter:
+- **Text queries** for semantic search:
+  - "comfortable chair for office"
+  - "modern dining table"
+  - "outdoor garden furniture"
+  - "bed for small bedroom"
+  - "elegant sofa"
+- **Image file paths** to find visually similar images:
+  - "dataset/chair/example.jpg"
+  - "/path/to/your/image.png"
 
 ### Programmatic Search
 
@@ -48,8 +52,14 @@ from search import ImageSearchEngine
 # Initialize the engine
 engine = ImageSearchEngine()
 
-# Search for images
+# Text-based search
 results = engine.search("comfortable office chair", top_k=5)
+
+for result in results:
+    print(f"{result['image_path']} - Score: {result['similarity']:.4f}")
+
+# Image-based search (find similar images)
+results = engine.search_by_image("dataset/chair/example.jpg", top_k=5)
 
 for result in results:
     print(f"{result['image_path']} - Score: {result['similarity']:.4f}")

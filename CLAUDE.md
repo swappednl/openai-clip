@@ -25,6 +25,7 @@ This is a CLIP-based image search application that allows users to search throug
    - Converts text queries to embeddings using CLIP
    - Returns top-k most similar images with similarity scores
    - Supports both text-to-image and image-to-image search
+   - Interactive interface automatically detects query type (text or image file path)
    - Automatically opens found images in default system image viewer
 
 3. **test_search.py**: Automated testing script with sample queries
@@ -73,10 +74,14 @@ This creates `embeddings.pkl` file containing all image embeddings.
 ```bash
 python search.py
 ```
-Then enter natural language queries like:
-- "comfortable office chair"
-- "modern dining table"
-- "outdoor garden furniture"
+Then enter:
+- **Text queries** for semantic search:
+  - "comfortable office chair"
+  - "modern dining table"
+  - "outdoor garden furniture"
+- **Image file paths** to find visually similar images:
+  - "dataset/chair/example.jpg"
+  - "/path/to/your/image.png"
 
 ### Run Tests
 ```bash
