@@ -89,6 +89,9 @@ class ImageSearchEngine:
         print("Building FAISS index...")
         embeddings_array = np.vstack([e.flatten() for e in embeddings]).astype('float32')
 
+        # Store embeddings for direct similarity computation (needed for weighted queries)
+        self.embeddings = embeddings_array
+
         # Use GPU index if available
         if self.device == "cuda":
             res = faiss.StandardGpuResources()
@@ -167,7 +170,7 @@ class ImageSearchEngine:
                 query_texts.append(query)
 
         # Get top candidates for each query (use larger k to capture diverse results)
-        search_k = min(2048, len(self.image_paths))  # Search up to 500 images per query
+        search_k = min(2048, len(self.image_paths))  # Search up to 2048 images per query
         all_query_scores = []
         candidate_images = set()
 
@@ -180,24 +183,22 @@ class ImageSearchEngine:
             # Track all candidate images
             candidate_images.update(indices[0].tolist())
 
-        # Calculate weighted aggregate scores for candidate images only
+        # Calculate weighted aggregate scores for candidate images
+        # We compute actual similarity between each candidate and each query
         image_scores = {}
 
         for img_idx in candidate_images:
             weighted_score = 0.0
             individual_scores = []
 
-            for query_idx, query_data in enumerate(all_query_scores):
-                indices = query_data['indices']
-                similarities = query_data['similarities']
+            # Get the embedding for this image
+            img_embedding = self.embeddings[img_idx:img_idx+1]  # Shape: (1, embedding_dim)
 
-                # Find the similarity score for this image in this query's results
-                score_idx = np.where(indices == img_idx)[0]
-                if len(score_idx) > 0:
-                    similarity = float(similarities[score_idx[0]])
-                else:
-                    # If image not in top results for this query, assign a low similarity
-                    similarity = 0.0
+            for query_idx, query_embedding in enumerate(query_embeddings):
+                # Compute cosine similarity (dot product of normalized vectors)
+                # query_embedding shape: (1, embedding_dim)
+                # img_embedding shape: (1, embedding_dim)
+                similarity = float(np.dot(query_embedding, img_embedding.T)[0, 0])
 
                 individual_scores.append({
                     'query': query_texts[query_idx],
