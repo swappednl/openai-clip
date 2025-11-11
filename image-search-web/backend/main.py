@@ -166,25 +166,37 @@ class ImageSearchEngine:
                 query_weights.append(weight)
                 query_texts.append(query)
 
-        # Get similarity scores for all images for each query
+        # Get top candidates for each query (use larger k to capture diverse results)
+        search_k = min(2048, len(self.image_paths))  # Search up to 500 images per query
         all_query_scores = []
-        for embedding in query_embeddings:
-            # Search with a large k to get scores for all relevant images
-            similarities, indices = self.index.search(embedding, len(self.image_paths))
-            all_query_scores.append((similarities[0], indices[0]))
+        candidate_images = set()
 
-        # Calculate weighted aggregate scores for each image
+        for embedding in query_embeddings:
+            similarities, indices = self.index.search(embedding, search_k)
+            all_query_scores.append({
+                'similarities': similarities[0],
+                'indices': indices[0]
+            })
+            # Track all candidate images
+            candidate_images.update(indices[0].tolist())
+
+        # Calculate weighted aggregate scores for candidate images only
         image_scores = {}
-        for img_idx in range(len(self.image_paths)):
+
+        for img_idx in candidate_images:
             weighted_score = 0.0
             individual_scores = []
 
-            for query_idx, (similarities, indices) in enumerate(all_query_scores):
+            for query_idx, query_data in enumerate(all_query_scores):
+                indices = query_data['indices']
+                similarities = query_data['similarities']
+
                 # Find the similarity score for this image in this query's results
                 score_idx = np.where(indices == img_idx)[0]
                 if len(score_idx) > 0:
                     similarity = float(similarities[score_idx[0]])
                 else:
+                    # If image not in top results for this query, assign a low similarity
                     similarity = 0.0
 
                 individual_scores.append({

@@ -1,6 +1,6 @@
 <template>
   <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-90 p-4"
+    class="fixed inset-0 overflow-auto z-50 flex items-center justify-center bg-black bg-opacity-90 p-2"
     @click.self="$emit('close')"
   >
     <!-- Close Button -->
@@ -36,10 +36,10 @@
     </button>
 
     <!-- Modal Content -->
-    <div class="max-w-5xl w-full">
+    <div class="max-w-[calc(100vw-12rem)] w-full grid grid-cols-1 md:grid-cols-[1fr_500px] gap-6">
       <!-- Image Container with Click Navigation -->
       <div class="relative mb-4 bg-black rounded-lg overflow-hidden">
-        <div class="flex">
+        <div class="flex items-center justify-center h-full relative">
           <!-- Left half - Previous -->
           <div
             v-if="!isFirst"
@@ -58,14 +58,14 @@
           <img
             :src="getImageUrl(image.image_path)"
             :alt="image.category"
-            class="w-full max-h-[70vh] object-contain mx-auto"
+            class="max-h-[70vh] w-full object-contain"
           />
         </div>
       </div>
 
       <!-- Image Information -->
-      <div class="bg-white rounded-lg shadow-lg p-6">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-white rounded-lg shadow-lg p-2 col-auto">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
           <div>
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wide">Category</h3>
