@@ -41,11 +41,24 @@ class SearchResult(BaseModel):
     similarity: float
     rank: int
     filename: str
+    query_scores: Optional[list[dict]] = None  # For advanced search: individual query scores
 
 
 class TextSearchRequest(BaseModel):
     """Text search request model."""
     query: str
+    top_k: int = 10
+
+
+class WeightedQuery(BaseModel):
+    """Weighted query model for advanced search."""
+    query: str
+    weight: float = 1.0
+
+
+class AdvancedTextSearchRequest(BaseModel):
+    """Advanced text search request model with multiple weighted queries."""
+    queries: list[WeightedQuery]
     top_k: int = 10
 
 
@@ -132,6 +145,78 @@ class ImageSearchEngine:
 
         return results
 
+    def advanced_search(self, weighted_queries: list[dict], top_k: int = 10):
+        """Search with multiple weighted text queries."""
+        # Store all query embeddings and weights
+        query_embeddings = []
+        query_weights = []
+        query_texts = []
+
+        with torch.no_grad():
+            for wq in weighted_queries:
+                query = wq['query']
+                weight = wq['weight']
+
+                text_tokens = clip.tokenize([query]).to(self.device)
+                text_embedding = self.model.encode_text(text_tokens)
+                text_embedding = text_embedding / text_embedding.norm(dim=-1, keepdim=True)
+                text_embedding = text_embedding.cpu().numpy().astype('float32')
+
+                query_embeddings.append(text_embedding)
+                query_weights.append(weight)
+                query_texts.append(query)
+
+        # Get similarity scores for all images for each query
+        all_query_scores = []
+        for embedding in query_embeddings:
+            # Search with a large k to get scores for all relevant images
+            similarities, indices = self.index.search(embedding, len(self.image_paths))
+            all_query_scores.append((similarities[0], indices[0]))
+
+        # Calculate weighted aggregate scores for each image
+        image_scores = {}
+        for img_idx in range(len(self.image_paths)):
+            weighted_score = 0.0
+            individual_scores = []
+
+            for query_idx, (similarities, indices) in enumerate(all_query_scores):
+                # Find the similarity score for this image in this query's results
+                score_idx = np.where(indices == img_idx)[0]
+                if len(score_idx) > 0:
+                    similarity = float(similarities[score_idx[0]])
+                else:
+                    similarity = 0.0
+
+                individual_scores.append({
+                    'query': query_texts[query_idx],
+                    'weight': query_weights[query_idx],
+                    'score': similarity,
+                    'weighted_score': similarity * query_weights[query_idx]
+                })
+                weighted_score += similarity * query_weights[query_idx]
+
+            image_scores[img_idx] = {
+                'aggregated_score': weighted_score,
+                'individual_scores': individual_scores
+            }
+
+        # Sort images by aggregated score
+        sorted_images = sorted(image_scores.items(), key=lambda x: x[1]['aggregated_score'], reverse=True)
+
+        # Return top_k results
+        results = []
+        for img_idx, score_data in sorted_images[:top_k]:
+            results.append({
+                'image_path': self.image_paths[img_idx],
+                'category': self.categories[img_idx],
+                'similarity': score_data['aggregated_score'],
+                'rank': len(results) + 1,
+                'filename': os.path.basename(self.image_paths[img_idx]),
+                'query_scores': score_data['individual_scores']
+            })
+
+        return results
+
 
 # Initialize search engine
 print("Initializing search engine...")
@@ -168,6 +253,26 @@ async def search_image(
 
         # Perform search
         results = search_engine.search_by_image(image, top_k)
+        return results
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/search/advanced", response_model=list[SearchResult])
+async def search_advanced(request: AdvancedTextSearchRequest):
+    """Search for images using multiple weighted text queries."""
+    try:
+        if not request.queries:
+            raise HTTPException(status_code=400, detail="At least one query is required")
+
+        # Convert queries to dict format
+        weighted_queries = [
+            {'query': q.query, 'weight': q.weight}
+            for q in request.queries
+        ]
+
+        # Perform advanced search
+        results = search_engine.advanced_search(weighted_queries, request.top_k)
         return results
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

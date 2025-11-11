@@ -30,6 +30,17 @@
             Text Search
           </button>
           <button
+            @click="searchMode = 'advanced'"
+            :class="[
+              'px-4 py-2 font-medium text-sm transition-colors ml-8',
+              searchMode === 'advanced'
+                ? 'border-b-2 border-indigo-500 text-indigo-600'
+                : 'text-gray-500 hover:text-gray-700'
+            ]"
+          >
+            Advanced Text Search
+          </button>
+          <button
             @click="searchMode = 'image'"
             :class="[
               'px-4 py-2 font-medium text-sm transition-colors ml-8',
@@ -65,6 +76,73 @@
                 {{ loading ? 'Searching...' : 'Search' }}
               </button>
             </div>
+          </div>
+        </div>
+
+        <!-- Advanced Text Search -->
+        <div v-else-if="searchMode === 'advanced'" class="space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <label class="block text-sm font-medium text-gray-700">
+                Weighted Queries
+              </label>
+              <button
+                @click="addQuery"
+                class="px-3 py-1 text-sm bg-green-600 text-white rounded hover:bg-green-700 transition-colors"
+              >
+                + Add Query
+              </button>
+            </div>
+
+            <div class="space-y-3">
+              <div
+                v-for="(query, index) in advancedQueries"
+                :key="index"
+                class="flex gap-2 items-start p-3 bg-gray-50 rounded-lg"
+              >
+                <div class="flex-1">
+                  <input
+                    v-model="query.text"
+                    type="text"
+                    :placeholder="`Query ${index + 1} (e.g., comfortable office chair)`"
+                    class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  />
+                </div>
+                <div class="w-32">
+                  <input
+                    v-model.number="query.weight"
+                    type="number"
+                    step="0.1"
+                    placeholder="Weight"
+                    class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  />
+                </div>
+                <button
+                  @click="removeQuery(index)"
+                  :disabled="advancedQueries.length === 1"
+                  class="px-3 py-2 text-red-600 hover:bg-red-50 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  title="Remove query"
+                >
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+              <p class="text-sm text-blue-800">
+                <strong>Tip:</strong> Use positive weights to emphasize features (e.g., "modern": 1.0) and negative weights to exclude features (e.g., "vintage": -0.5)
+              </p>
+            </div>
+
+            <button
+              @click="searchAdvanced"
+              :disabled="loading || !isAdvancedQueryValid"
+              class="mt-4 w-full px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+            >
+              {{ loading ? 'Searching...' : 'Search with Weighted Queries' }}
+            </button>
           </div>
         </div>
 
@@ -184,7 +262,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import ImageModal from './components/ImageModal.vue'
 
 const searchMode = ref('text')
@@ -196,6 +274,15 @@ const loading = ref(false)
 const error = ref(null)
 const results = ref([])
 const selectedImage = ref(null)
+
+// Advanced search
+const advancedQueries = ref([
+  { text: '', weight: 1.0 }
+])
+
+const isAdvancedQueryValid = computed(() => {
+  return advancedQueries.value.some(q => q.text.trim() !== '')
+})
 
 async function searchByText() {
   if (!textQuery.value.trim()) return
@@ -303,5 +390,55 @@ function getImageUrl(imagePath) {
   }
   // For relative paths, use the API endpoint
   return `/api/image/${imagePath.replace('dataset-big/', '')}`
+}
+
+function addQuery() {
+  advancedQueries.value.push({ text: '', weight: 1.0 })
+}
+
+function removeQuery(index) {
+  if (advancedQueries.value.length > 1) {
+    advancedQueries.value.splice(index, 1)
+  }
+}
+
+async function searchAdvanced() {
+  if (!isAdvancedQueryValid.value) return
+
+  loading.value = true
+  error.value = null
+  results.value = []
+
+  try {
+    // Filter out empty queries
+    const queries = advancedQueries.value
+      .filter(q => q.text.trim() !== '')
+      .map(q => ({
+        query: q.text.trim(),
+        weight: q.weight || 0
+      }))
+
+    const response = await fetch('/api/search/advanced', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        queries: queries,
+        top_k: maxResults.value,
+      }),
+    })
+
+    if (!response.ok) {
+      throw new Error('Advanced search failed')
+    }
+
+    results.value = await response.json()
+  } catch (err) {
+    error.value = 'Failed to perform advanced search. Please try again.'
+    console.error(err)
+  } finally {
+    loading.value = false
+  }
 }
 </script>
