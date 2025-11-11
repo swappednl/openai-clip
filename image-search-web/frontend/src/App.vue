@@ -143,7 +143,7 @@
           >
             <div class="aspect-square overflow-hidden bg-gray-100">
               <img
-                :src="`/api/image/${result.image_path.replace('dataset-big/', '')}`"
+                :src="getImageUrl(result.image_path)"
                 :alt="result.category"
                 class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
               />
@@ -289,5 +289,19 @@ function navigateModal(direction) {
   } else if (direction === 'prev' && currentIndex > 0) {
     selectedImage.value = results.value[currentIndex - 1]
   }
+}
+
+function getImageUrl(imagePath) {
+  // Check if it's an absolute path (starts with / or contains :/)
+  if (imagePath.startsWith('/') || imagePath.includes(':/')) {
+    // For absolute paths, use file:// protocol
+    if (imagePath.startsWith('/')) {
+      return `file://${imagePath}`
+    }
+    // Already has a protocol (file://, http://, etc.)
+    return imagePath
+  }
+  // For relative paths, use the API endpoint
+  return `/api/image/${imagePath.replace('dataset-big/', '')}`
 }
 </script>

@@ -56,7 +56,7 @@
 
           <!-- Centered Image -->
           <img
-            :src="`/api/image/${image.image_path.replace('dataset-big/', '')}`"
+            :src="getImageUrl(image.image_path)"
             :alt="image.category"
             class="w-full max-h-[70vh] object-contain mx-auto"
           />
@@ -67,29 +67,101 @@
       <div class="bg-white rounded-lg shadow-lg p-6">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wide">Category</h3>
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wide">Category</h3>
+              <button
+                @click="copyToClipboard(image.category, 'category')"
+                class="text-gray-400 hover:text-gray-600 transition-colors p-1"
+                :title="copiedField === 'category' ? 'Copied!' : 'Copy to clipboard'"
+              >
+                <svg v-if="copiedField === 'category'" class="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+                <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+              </button>
+            </div>
             <p class="mt-1 text-lg font-semibold text-gray-900">{{ image.category }}</p>
           </div>
 
           <div>
-            <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wide">Similarity Score</h3>
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wide">Similarity Score</h3>
+              <button
+                @click="copyToClipboard(image.similarity.toFixed(4), 'similarity')"
+                class="text-gray-400 hover:text-gray-600 transition-colors p-1"
+                :title="copiedField === 'similarity' ? 'Copied!' : 'Copy to clipboard'"
+              >
+                <svg v-if="copiedField === 'similarity'" class="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+                <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+              </button>
+            </div>
             <p class="mt-1 text-lg font-semibold text-gray-900">{{ image.similarity.toFixed(4) }}</p>
           </div>
 
-          <div class="md:col-span-2">
-            <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wide">Filename</h3>
+          <div>
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wide">Filename</h3>
+              <button
+                @click="copyToClipboard(image.filename, 'filename')"
+                class="text-gray-400 hover:text-gray-600 transition-colors p-1"
+                :title="copiedField === 'filename' ? 'Copied!' : 'Copy to clipboard'"
+              >
+                <svg v-if="copiedField === 'filename'" class="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+                <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+              </button>
+            </div>
             <p class="mt-1 text-sm text-gray-900 font-mono break-all">{{ image.filename }}</p>
           </div>
 
           <div>
-            <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wide">Rank</h3>
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wide">Rank</h3>
+              <button
+                @click="copyToClipboard(`#${image.rank} of ${allResults.length}`, 'rank')"
+                class="text-gray-400 hover:text-gray-600 transition-colors p-1"
+                :title="copiedField === 'rank' ? 'Copied!' : 'Copy to clipboard'"
+              >
+                <svg v-if="copiedField === 'rank'" class="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+                <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+              </button>
+            </div>
             <p class="mt-1 text-lg font-semibold text-gray-900">#{{ image.rank }} of {{ allResults.length }}</p>
           </div>
 
           <div>
-            <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wide">Image Path</h3>
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wide">Image Path</h3>
+              <button
+                @click="copyToClipboard(image.image_path, 'path')"
+                class="text-gray-400 hover:text-gray-600 transition-colors p-1"
+                :title="copiedField === 'path' ? 'Copied!' : 'Copy to clipboard'"
+              >
+                <svg v-if="copiedField === 'path'" class="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+                <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+              </button>
+            </div>
             <p class="mt-1 text-xs text-gray-600 font-mono break-all">{{ image.image_path }}</p>
           </div>
+
+          <div class="hidden md:block">wefwef</div>
         </div>
 
         <!-- Navigation Hint -->
@@ -108,7 +180,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 
 const props = defineProps({
   image: {
@@ -122,6 +194,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close', 'navigate'])
+
+const copiedField = ref(null)
 
 const currentIndex = computed(() => {
   return props.allResults.findIndex(r => r.image_path === props.image.image_path)
@@ -146,6 +220,33 @@ function handleKeydown(event) {
       }
       break
   }
+}
+
+async function copyToClipboard(text, field) {
+  try {
+    await navigator.clipboard.writeText(text)
+    copiedField.value = field
+    // Reset the copied state after 2 seconds
+    setTimeout(() => {
+      copiedField.value = null
+    }, 2000)
+  } catch (err) {
+    console.error('Failed to copy:', err)
+  }
+}
+
+function getImageUrl(imagePath) {
+  // Check if it's an absolute path (starts with / or contains :/)
+  if (imagePath.startsWith('/') || imagePath.includes(':/')) {
+    // For absolute paths, use file:// protocol
+    if (imagePath.startsWith('/')) {
+      return `file://${imagePath}`
+    }
+    // Already has a protocol (file://, http://, etc.)
+    return imagePath
+  }
+  // For relative paths, use the API endpoint
+  return `/api/image/${imagePath.replace('dataset-big/', '')}`
 }
 
 onMounted(() => {
