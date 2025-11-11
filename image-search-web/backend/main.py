@@ -52,7 +52,7 @@ class TextSearchRequest(BaseModel):
 class ImageSearchEngine:
     """CLIP-based image search engine."""
 
-    def __init__(self, embeddings_file: str = "../../embeddings.pkl"):
+    def __init__(self, embeddings_file: str = "../../embeddings-big.pkl"):
         """Initialize the search engine."""
         # Auto-detect device
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -176,7 +176,7 @@ async def search_image(
 @app.get("/api/image/{image_path:path}")
 async def get_image(image_path: str):
     """Serve an image file."""
-    full_path = f"../../dataset/{image_path}"
+    full_path = f"../../dataset-big/{image_path}"
     if not os.path.exists(full_path):
         raise HTTPException(status_code=404, detail="Image not found")
     return FileResponse(full_path)

@@ -56,7 +56,7 @@
 
           <!-- Centered Image -->
           <img
-            :src="`/api/image/${image.image_path.replace('dataset/', '')}`"
+            :src="`/api/image/${image.image_path.replace('dataset-big/', '')}`"
             :alt="image.category"
             class="w-full max-h-[70vh] object-contain mx-auto"
           />

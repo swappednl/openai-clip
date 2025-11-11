@@ -41,7 +41,7 @@ def find_all_images(dataset_path: str) -> List[Tuple[str, str]]:
 
 def generate_embeddings(
     dataset_path: str,
-    output_file: str = "embeddings.pkl",
+    output_file: str = "embeddings-big.pkl",
     model_name: str = "ViT-B/32",
     device: str = None
 ):
@@ -118,8 +118,8 @@ def generate_embeddings(
 
 if __name__ == "__main__":
     # Configuration
-    DATASET_PATH = "dataset"
-    OUTPUT_FILE = "embeddings.pkl"
+    DATASET_PATH = "dataset-big"
+    OUTPUT_FILE = "embeddings-big.pkl"
     MODEL_NAME = "ViT-B/32"  # Good balance between speed and accuracy
 
     # Generate embeddings

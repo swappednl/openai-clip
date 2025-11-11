@@ -13,7 +13,7 @@
     </header>
 
     <!-- Main Content -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <main class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <!-- Search Interface -->
       <div class="bg-white rounded-lg shadow-md p-6 mb-8">
         <!-- Search Tabs -->
@@ -119,6 +119,7 @@
             <option :value="10">10</option>
             <option :value="20">20</option>
             <option :value="50">50</option>
+            <option :value="100">100</option>
           </select>
         </div>
       </div>
@@ -133,7 +134,7 @@
         <h2 class="text-2xl font-bold text-gray-900 mb-4">
           Results ({{ results.length }})
         </h2>
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-8 gap-4">
           <div
             v-for="result in results"
             :key="result.image_path"
@@ -142,7 +143,7 @@
           >
             <div class="aspect-square overflow-hidden bg-gray-100">
               <img
-                :src="`/api/image/${result.image_path.replace('dataset/', '')}`"
+                :src="`/api/image/${result.image_path.replace('dataset-big/', '')}`"
                 :alt="result.category"
                 class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
               />
