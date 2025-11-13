@@ -1,5 +1,7 @@
 # Dataset folder
 dataset/
+dataset-big
+visual/
 
 # Python virtual environment
 venv/
@@ -15,6 +17,7 @@ __pycache__/
 
 # Generated embeddings
 embeddings.pkl
+embeddings-big.pkl
 
 # IDE
 .vscode/

@@ -198,6 +198,9 @@
             <option :value="20">20</option>
             <option :value="50">50</option>
             <option :value="100">100</option>
+            <option :value="1000">1000</option>
+            <option :value="2048">2048</option>
+            <option :value="5000">5000</option>
           </select>
         </div>
       </div>

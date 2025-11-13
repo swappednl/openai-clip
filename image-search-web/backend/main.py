@@ -5,6 +5,7 @@ Provides REST API endpoints for text and image-based search.
 """
 
 import io
+import logging
 import os
 import pickle
 from pathlib import Path
@@ -20,6 +21,14 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from pydantic import BaseModel
+
+# Configure logging to filter out image endpoint logs
+class EndpointFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        return record.getMessage().find("/api/image/") == -1
+
+# Add filter to uvicorn access logger
+logging.getLogger("uvicorn.access").addFilter(EndpointFilter())
 
 # Initialize FastAPI app
 app = FastAPI(title="CLIP Image Search API")
