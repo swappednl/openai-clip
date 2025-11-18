@@ -4,6 +4,7 @@ Generate image embeddings using OpenAI CLIP and save them for fast retrieval.
 This script scans all images in the dataset folder and creates embeddings that can be searched.
 """
 
+import argparse
 import os
 import pickle
 from pathlib import Path
@@ -43,7 +44,8 @@ def generate_embeddings(
     dataset_path: str,
     output_file: str = "embeddings-big.pkl",
     model_name: str = "ViT-B/32",
-    device: str = None
+    device: str = None,
+    batch_size: int = 1
 ):
     """
     Generate CLIP embeddings for all images in the dataset.
@@ -53,6 +55,7 @@ def generate_embeddings(
         output_file: Where to save the embeddings
         model_name: CLIP model to use (ViT-B/32, ViT-B/16, ViT-L/14)
         device: Device to use ('cuda' or 'cpu'). Auto-detected if None.
+        batch_size: Number of images to process simultaneously (default: 1)
     """
     # Auto-detect device
     if device is None:
@@ -75,26 +78,60 @@ def generate_embeddings(
     categories = []
     failed_images = []
 
-    print("Generating embeddings...")
+    print(f"Generating embeddings (batch_size={batch_size})...")
     with torch.no_grad():
-        for img_path, category in tqdm(image_files):
+        # Process images in batches
+        for i in tqdm(range(0, len(image_files), batch_size)):
+            batch = image_files[i:i+batch_size]
+
+            # Collect preprocessed images for this batch
+            batch_images = []
+            batch_metadata = []
+
+            for img_path, category in batch:
+                try:
+                    # Load and preprocess image
+                    image = Image.open(img_path).convert('RGB')
+                    image_tensor = preprocess(image)
+                    batch_images.append(image_tensor)
+                    batch_metadata.append((img_path, category))
+                except Exception as e:
+                    print(f"\nError loading {img_path}: {e}")
+                    failed_images.append(img_path)
+
+            # Skip if no images loaded successfully in this batch
+            if not batch_images:
+                continue
+
             try:
-                # Load and preprocess image
-                image = Image.open(img_path).convert('RGB')
-                image_input = preprocess(image).unsqueeze(0).to(device)
+                # Stack into batched tensor and move to device
+                batch_input = torch.stack(batch_images).to(device)
 
-                # Generate embedding
-                embedding = model.encode_image(image_input)
-                embedding = embedding / embedding.norm(dim=-1, keepdim=True)  # Normalize
+                # Generate embeddings for entire batch
+                batch_embeddings = model.encode_image(batch_input)
+                batch_embeddings = batch_embeddings / batch_embeddings.norm(dim=-1, keepdim=True)  # Normalize
 
-                # Store results
-                image_embeddings.append(embedding.cpu().numpy())
-                image_paths.append(img_path)
-                categories.append(category)
+                # Store results for each image in batch
+                for idx, (img_path, category) in enumerate(batch_metadata):
+                    image_embeddings.append(batch_embeddings[idx].cpu().numpy())
+                    image_paths.append(img_path)
+                    categories.append(category)
 
             except Exception as e:
-                print(f"\nError processing {img_path}: {e}")
-                failed_images.append(img_path)
+                print(f"\nError processing batch starting at index {i}: {e}")
+                # Fall back to processing individually for this batch
+                for img_path, category in batch_metadata:
+                    try:
+                        image = Image.open(img_path).convert('RGB')
+                        image_input = preprocess(image).unsqueeze(0).to(device)
+                        embedding = model.encode_image(image_input)
+                        embedding = embedding / embedding.norm(dim=-1, keepdim=True)
+                        image_embeddings.append(embedding.cpu().numpy())
+                        image_paths.append(img_path)
+                        categories.append(category)
+                    except Exception as e2:
+                        print(f"\nError processing {img_path}: {e2}")
+                        failed_images.append(img_path)
 
     # Save embeddings and metadata
     data = {
@@ -117,14 +154,41 @@ def generate_embeddings(
 
 
 if __name__ == "__main__":
-    # Configuration
-    DATASET_PATH = "dataset-big"
-    OUTPUT_FILE = "embeddings-big.pkl"
-    MODEL_NAME = "ViT-B/32"  # Good balance between speed and accuracy
+    # Parse command-line arguments
+    parser = argparse.ArgumentParser(
+        description="Generate CLIP embeddings for images in a dataset"
+    )
+    parser.add_argument(
+        "--dataset-path",
+        type=str,
+        default="dataset-big",
+        help="Path to the dataset folder (default: dataset-big)"
+    )
+    parser.add_argument(
+        "--output-file",
+        type=str,
+        default="embeddings-big.pkl",
+        help="Output file for embeddings (default: embeddings-big.pkl)"
+    )
+    parser.add_argument(
+        "--model-name",
+        type=str,
+        default="ViT-B/32",
+        help="CLIP model to use (default: ViT-B/32)"
+    )
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=1,
+        help="Number of images to process simultaneously (default: 1)"
+    )
+
+    args = parser.parse_args()
 
     # Generate embeddings
     generate_embeddings(
-        dataset_path=DATASET_PATH,
-        output_file=OUTPUT_FILE,
-        model_name=MODEL_NAME
+        dataset_path=args.dataset_path,
+        output_file=args.output_file,
+        model_name=args.model_name,
+        batch_size=args.batch_size
     )

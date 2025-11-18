@@ -76,6 +76,7 @@ def reduce_dimensions(embeddings, method='umap', n_components=2, random_state=42
             random_state=random_state,
             perplexity=perplexity,
             max_iter=1000,
+            metric='cosine',
             verbose=1
         )
         reduced = reducer.fit_transform(embeddings_array)
