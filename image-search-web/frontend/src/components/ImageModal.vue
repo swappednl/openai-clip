@@ -343,7 +343,7 @@ function getImageUrl(imagePath) {
     return imagePath
   }
   // For relative paths, use the API endpoint
-  return `/api/image/${imagePath.replace('dataset-big/', '')}`
+  return `/api/image/${imagePath.replace('dataset-selection/', '')}`
 }
 
 onMounted(() => {

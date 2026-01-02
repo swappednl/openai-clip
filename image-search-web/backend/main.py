@@ -75,7 +75,7 @@ class AdvancedTextSearchRequest(BaseModel):
 class ImageSearchEngine:
     """CLIP-based image search engine."""
 
-    def __init__(self, embeddings_file: str = "../../embeddings-big.pkl"):
+    def __init__(self, embeddings_file: str = "../../embeddings-small.pkl"):
         """Initialize the search engine."""
         # Auto-detect device
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -120,6 +120,11 @@ class ImageSearchEngine:
             text_embedding = self.model.encode_text(text_tokens)
             text_embedding = text_embedding / text_embedding.norm(dim=-1, keepdim=True)
             text_embedding = text_embedding.cpu().numpy().astype('float32')
+
+        print(f"Generated text embedding for query: {query} (dims={len(text_embedding[0])})")
+
+        #log the whole embedding vector
+        print(f"Text embedding vector: {text_embedding}")
 
         similarities, indices = self.index.search(text_embedding, top_k)
 
@@ -242,11 +247,10 @@ class ImageSearchEngine:
     
 
     def advanced_search_alt(self, weighted_queries: list[dict], top_k: int = 10):
-        """Search with multiple weighted text queries."""
-        # Store all query embeddings and weights
+        """Search with a single normalized text embedding created from weighted queries."""
+        # Generate individual embeddings for each weighted query
         query_embeddings = []
         query_weights = []
-        query_texts = []
 
         with torch.no_grad():
             for wq in weighted_queries:
@@ -260,65 +264,35 @@ class ImageSearchEngine:
 
                 query_embeddings.append(text_embedding)
                 query_weights.append(weight)
-                query_texts.append(query)
 
-        # Get top candidates for each query (use larger k to capture diverse results)
-        search_k = min(2048, len(self.image_paths))  # Search up to 2048 images per query
-        all_query_scores = []
-        candidate_images = set()
+        # Create weighted average embedding
+        total_weight = sum(abs(w) for w in query_weights)
+        combined_embedding = np.zeros_like(query_embeddings[0])
 
-        for embedding in query_embeddings:
-            similarities, indices = self.index.search(embedding, search_k)
-            all_query_scores.append({
-                'similarities': similarities[0],
-                'indices': indices[0]
-            })
-            # Track all candidate images
-            candidate_images.update(indices[0].tolist())
+        for embedding, weight in zip(query_embeddings, query_weights):
+            combined_embedding += weight * embedding
 
-        # Calculate weighted aggregate scores for candidate images
-        # We compute actual similarity between each candidate and each query
-        image_scores = {}
+        combined_embedding = combined_embedding / total_weight
 
-        for img_idx in candidate_images:
-            weighted_score = 0.0
-            individual_scores = []
+        # Normalize the combined embedding
+        norm = np.linalg.norm(combined_embedding)
+        if norm > 0:
+            combined_embedding = combined_embedding / norm
 
-            # Get the embedding for this image
-            img_embedding = self.embeddings[img_idx:img_idx+1]  # Shape: (1, embedding_dim)
+        combined_embedding = combined_embedding.astype('float32')
 
-            for query_idx, query_embedding in enumerate(query_embeddings):
-                # Compute cosine similarity (dot product of normalized vectors)
-                # query_embedding shape: (1, embedding_dim)
-                # img_embedding shape: (1, embedding_dim)
-                similarity = float(np.dot(query_embedding, img_embedding.T)[0, 0])
-
-                individual_scores.append({
-                    'query': query_texts[query_idx],
-                    'weight': query_weights[query_idx],
-                    'score': similarity,
-                    'weighted_score': similarity * query_weights[query_idx]
-                })
-                weighted_score += similarity * query_weights[query_idx]
-
-            image_scores[img_idx] = {
-                'aggregated_score': weighted_score,
-                'individual_scores': individual_scores
-            }
-
-        # Sort images by aggregated score
-        sorted_images = sorted(image_scores.items(), key=lambda x: x[1]['aggregated_score'], reverse=True)
+        # Search using the single combined embedding
+        similarities, indices = self.index.search(combined_embedding, top_k)
 
         # Return top_k results
         results = []
-        for img_idx, score_data in sorted_images[:top_k]:
+        for idx, score in zip(indices[0], similarities[0]):
             results.append({
-                'image_path': self.image_paths[img_idx],
-                'category': self.categories[img_idx],
-                'similarity': score_data['aggregated_score'],
+                'image_path': self.image_paths[idx],
+                'category': self.categories[idx],
+                'similarity': float(score),
                 'rank': len(results) + 1,
-                'filename': os.path.basename(self.image_paths[img_idx]),
-                'query_scores': score_data['individual_scores']
+                'filename': os.path.basename(self.image_paths[idx])
             })
 
         return results
@@ -326,7 +300,7 @@ class ImageSearchEngine:
 
 # Initialize search engine
 print("Initializing search engine...")
-search_engine = ImageSearchEngine()
+search_engine = ImageSearchEngine("../../embeddings-small.pkl")
 print("Search engine ready!")
 
 
@@ -392,9 +366,10 @@ async def search_advanced(request: AdvancedTextSearchRequest):
 @app.get("/api/image/{image_path:path}")
 async def get_image(image_path: str):
     """Serve an image file."""
-    full_path = f"../../dataset-big/{image_path}"
+    # full_path = f"../../dataset-small/{image_path}"
+    full_path = f"../../{image_path}"
     if not os.path.exists(full_path):
-        raise HTTPException(status_code=404, detail="Image not found")
+        raise HTTPException(status_code=404, detail="Image not found at specified path: " + full_path)
     return FileResponse(full_path)
 
 

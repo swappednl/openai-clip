@@ -41,7 +41,7 @@ cd image-search-web/frontend
 npm run dev
 ```
 
-Then open http://localhost:3000 in your browser.
+Then open http://localhost:3111 in your browser.
 
 See `image-search-web/README.md` for detailed documentation.
 
