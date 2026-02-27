@@ -5,6 +5,7 @@ Provides REST API endpoints for text and image-based search.
 """
 
 import io
+import json
 import logging
 import os
 import pickle
@@ -51,6 +52,8 @@ class SearchResult(BaseModel):
     rank: int
     filename: str
     query_scores: Optional[list[dict]] = None  # For advanced search: individual query scores
+    embedding: Optional[list[float]] = None  # Include embedding if needed
+    piet: Optional[str] = None  # Example additional field
 
 
 class TextSearchRequest(BaseModel):
@@ -75,7 +78,7 @@ class AdvancedTextSearchRequest(BaseModel):
 class ImageSearchEngine:
     """CLIP-based image search engine."""
 
-    def __init__(self, embeddings_file: str = "../../embeddings-small.pkl"):
+    def __init__(self, embeddings_file: str = "../../embeddings-big.pkl"):
         """Initialize the search engine."""
         # Auto-detect device
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -113,8 +116,14 @@ class ImageSearchEngine:
         self.index.add(embeddings_array)
         print(f"Indexed {len(self.image_paths)} images")
 
-    def search(self, query: str, top_k: int = 10):
-        """Search for images matching the text query."""
+    def search(self, query: str, top_k: int = 10, include_embedding: bool = True):
+        """Search for images matching the text query.
+
+        Args:
+            query: Text query to search for.
+            top_k: Number of results to return.
+            include_embedding: If True, include the image embedding vector in each result.
+        """
         with torch.no_grad():
             text_tokens = clip.tokenize([query]).to(self.device)
             text_embedding = self.model.encode_text(text_tokens)
@@ -123,20 +132,29 @@ class ImageSearchEngine:
 
         print(f"Generated text embedding for query: {query} (dims={len(text_embedding[0])})")
 
-        #log the whole embedding vector
-        print(f"Text embedding vector: {text_embedding}")
+        # #log the whole embedding vector
+        # print(f"Text embedding vector: {text_embedding}")
+
+        #log the whole embedding vector as JSON array
+        print(json.dumps(text_embedding.tolist()))
 
         similarities, indices = self.index.search(text_embedding, top_k)
 
         results = []
         for idx, score in zip(indices[0], similarities[0]):
-            results.append({
+            result = {
                 'image_path': self.image_paths[idx],
                 'category': self.categories[idx],
                 'similarity': float(score),
                 'rank': len(results) + 1,
                 'filename': os.path.basename(self.image_paths[idx])
-            })
+            }
+            if include_embedding:
+                result['embedding'] = self.embeddings[idx].tolist()
+            results.append(result)
+
+
+        print(f"Search results for query '{query}'")
 
         return results
 
@@ -300,7 +318,7 @@ class ImageSearchEngine:
 
 # Initialize search engine
 print("Initializing search engine...")
-search_engine = ImageSearchEngine("../../embeddings-small.pkl")
+search_engine = ImageSearchEngine("../../embeddings-big.pkl")
 print("Search engine ready!")
 
 

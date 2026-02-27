@@ -53,3 +53,6 @@ package-lock.json
 
 # Frontend build
 image-search-web/frontend/dist/
+
+
+/ssl/*
